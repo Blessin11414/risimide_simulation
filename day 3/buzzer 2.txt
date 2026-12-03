@@ -1,0 +1,57 @@
+#include "halo.h"
+
+/* PWM Registers */
+#define PWM_CH8_PERIOD    0x10400078
+#define PWM_CH8_ON_OFF    0x1040007C
+#define PWM_CH8_CTRL      0x10400070
+#define PWM_GLOBAL_CTRL   0x10400080
+
+/* RGB LED */
+#define R_ON()  WRITE_REGISTER(0x10180400, 1)
+#define G_OFF() WRITE_REGISTER(0x10180100, 0)
+
+static void pwm_init(void)
+{
+    WRITE_REGISTER(PWM_GLOBAL_CTRL, 0x01);
+    WRITE_REGISTER(PWM_CH8_CTRL, 0x02);
+    WRITE_REGISTER(PWM_CH8_PERIOD, 20000);
+    WRITE_REGISTER(PWM_CH8_ON_OFF, 0);
+}
+
+static void gpio_init(void)
+{
+    WRITE_REGISTER(0x100C0000, 0x07);
+    WRITE_REGISTER(0x101C0000, 0x01C0);
+}
+
+int fw_main(void)
+{
+    pwm_init();
+    gpio_init();
+
+    G_OFF();
+    R_ON();
+
+    while (1)
+    {
+        /* Pitch 1 */
+        WRITE_REGISTER(PWM_CH8_PERIOD, 20000);
+        WRITE_REGISTER(PWM_CH8_ON_OFF, 10000);
+        delay_us(300000);
+
+        /* Silence */
+        WRITE_REGISTER(PWM_CH8_ON_OFF, 0);
+        delay_us(150000);
+
+        /* Pitch 2 */
+        WRITE_REGISTER(PWM_CH8_PERIOD, 15000);
+        WRITE_REGISTER(PWM_CH8_ON_OFF, 7500);
+        delay_us(300000);
+
+        /* Silence */
+        WRITE_REGISTER(PWM_CH8_ON_OFF, 0);
+        delay_us(300000);
+    }
+
+    return 0;
+}
