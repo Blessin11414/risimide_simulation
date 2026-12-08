@@ -1,0 +1,59 @@
+#include "halo.h"
+#define printf sim_printf
+extern int sim_printf(const char* fmt, ...);
+
+void fw_main(void)
+{
+    /* Q2.1: How many step pulses are required to move the pen from home to the end limit? */
+    /* Configure GPIO 0-2 as outputs (ENABLE, DIR, STEP) and GPIO 3-4 as inputs (HOME, END) */
+    WRITE_REGISTER(0x40000000, 0x07);
+
+    /* Move to HOME limit first (DIR = 0 toward HOME, ENABLE = 1) */
+    WRITE_REGISTER(0x40000008, 0x01);
+    delay_us(20);
+
+    int home_guard = 0;
+    while (!(READ_REGISTER(0x40000004) & 0x08))
+    {
+        if (home_guard >= 25)
+        {
+            printf("<t:i> <m:fw> Error: HOME limit not reached\n");
+            break;
+        }
+        WRITE_REGISTER(0x40000008, 0x05);
+        delay_us(20);
+        WRITE_REGISTER(0x40000008, 0x01);
+        delay_us(200);
+        home_guard++;
+    }
+
+    /* Reverse direction toward END limit (DIR = 1 toward END, ENABLE = 1) */
+    WRITE_REGISTER(0x40000008, 0x03);
+    delay_us(20);
+
+    /* Count step pulses until END limit (0x10) is active */
+    int pulses_home_to_end = 0;
+    while (!(READ_REGISTER(0x40000004) & 0x10))
+    {
+        if (pulses_home_to_end >= 25)
+        {
+            printf("<t:i> <m:fw> Error: END limit not reached from home\n");
+            break;
+        }
+        /* Raise STEP to request one step toward END */
+        WRITE_REGISTER(0x40000008, 0x07);
+        delay_us(20);
+        /* Lower STEP to complete the pulse */
+        WRITE_REGISTER(0x40000008, 0x03);
+        delay_us(200);
+        pulses_home_to_end++;
+    }
+
+    printf("<t:i> <m:fw> Q2.1 Step pulses from home to end limit: %d\n", pulses_home_to_end);
+
+    while (1)
+    {
+        delay_us(10);
+    }
+}
+```[cite: 1, 2, 3, 4, 5, 6, 7]
